@@ -134,14 +134,14 @@ class WorkflowContractTests(unittest.TestCase):
         cloudbuild = (ROOT / "cloudbuild.yaml").read_text()
         go_mod = (ROOT / "go.mod").read_text()
 
-        module_go_version = "1.27.4"
-        docker_builder_go_version = "1.27.4"
+        module_go_version = "1.27.5"
+        docker_builder_go_version = "1.27.5"
         self.assertIn(
-            f"FROM golang:{docker_builder_go_version}-alpine3.23 AS builder",
+            f"FROM golang:{docker_builder_go_version}-alpine3.24 AS builder",
             dockerfile,
         )
         self.assertIn(
-            f"FROM golang:{docker_builder_go_version}-alpine3.23 AS build",
+            f"FROM golang:{docker_builder_go_version}-alpine3.24 AS build",
             demo_dockerfile,
         )
         self.assertNotIn("GO_IMAGE=golang:", cloudbuild)
