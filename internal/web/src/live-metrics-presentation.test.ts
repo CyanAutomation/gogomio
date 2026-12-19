@@ -5,7 +5,7 @@ import {
     getLiveMetricsPresentation,
     type CameraConfigResponse,
     type LiveMetricsResponse,
-} from "./live-metrics-presentation";
+} from "./live-metrics-presentation.ts";
 
 const config: CameraConfigResponse = {
     resolution: [1280, 720],

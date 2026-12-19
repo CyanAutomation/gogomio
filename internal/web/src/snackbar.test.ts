@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SnackbarController, type SnackbarScheduler, type SnackbarTone, type SnackbarView } from "./snackbar";
+import { SnackbarController, type SnackbarScheduler, type SnackbarTone, type SnackbarView } from "./snackbar.ts";
 
 class FakeScheduler implements SnackbarScheduler {
     private nextHandle = 0;

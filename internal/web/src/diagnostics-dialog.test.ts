@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { closeNativeDialog, openNativeDialog } from "./diagnostics-dialog";
+import { closeNativeDialog, openNativeDialog } from "./diagnostics-dialog.ts";
 
 class FakeDialog {
     open = false;

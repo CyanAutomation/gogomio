@@ -1,14 +1,14 @@
-import { resolutionToAspectRatio } from "./aspect-ratio";
+import { resolutionToAspectRatio } from "./aspect-ratio.ts";
 import {
     isCapacitySignal,
     type MetricTone,
-} from "./dashboard-presentation";
+} from "./dashboard-presentation.ts";
 import {
     formatFrameRate,
     formatResolution,
     formatStreamConnections,
     getFrameRateTone,
-} from "./metrics-presentation";
+} from "./metrics-presentation.ts";
 
 export interface CameraConfigResponse {
     resolution: [number, number];
