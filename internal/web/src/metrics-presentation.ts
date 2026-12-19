@@ -1,4 +1,4 @@
-import type { MetricTone } from "./dashboard-presentation";
+import type { MetricTone } from "./dashboard-presentation.ts";
 
 export function formatFrameRate(frameRate: number): string {
     return Number.isFinite(frameRate) && frameRate >= 0 ? `${frameRate.toFixed(1)} fps` : "--";

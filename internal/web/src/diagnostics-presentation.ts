@@ -1,14 +1,14 @@
 import {
     isCapacitySignal,
     type MioPose,
-} from "./dashboard-presentation";
+} from "./dashboard-presentation.ts";
 import {
     formatFrameAge,
     formatFrameRate,
     formatResolution,
     formatStreamConnections,
     getHealthTone,
-} from "./metrics-presentation";
+} from "./metrics-presentation.ts";
 import {
     renderIcon,
     renderMetricCard,
@@ -16,7 +16,7 @@ import {
     renderNotice,
     renderSectionHeading,
     renderStatusMetricCard,
-} from "./ui-components";
+} from "./ui-components.ts";
 
 export interface DiagnosticsResponse {
     camera_ready: boolean;

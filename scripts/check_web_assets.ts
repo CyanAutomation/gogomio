@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
-import { MIO_SPRITES } from "../internal/web/src/mio-assets.generated";
+import { MIO_SPRITES } from "../internal/web/src/mio-assets.generated.ts";
 
 const source = "internal/web/src/app.ts";
 const generatedPath = new URL("../internal/web/generated/app.js", import.meta.url);

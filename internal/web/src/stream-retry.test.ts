@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nextStreamRetryCount, shouldRunStreamRetry } from "./stream-retry";
+import { nextStreamRetryCount, shouldRunStreamRetry } from "./stream-retry.ts";
 
 test("stream retry count includes the final configured retry", () => {
     assert.equal(nextStreamRetryCount(0, 3), 1);

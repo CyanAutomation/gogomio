@@ -5,7 +5,7 @@ import {
     getDiagnosticsCompanionPose,
     renderDiagnosticsContent,
     type DiagnosticsResponse,
-} from "./diagnostics-presentation";
+} from "./diagnostics-presentation.ts";
 
 const healthyDiagnostics: DiagnosticsResponse = {
     camera_ready: true,

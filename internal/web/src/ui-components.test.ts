@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getStreamMascotPresentation } from "./dashboard-presentation";
+import { getStreamMascotPresentation } from "./dashboard-presentation.ts";
 import {
     renderIcon,
     renderMetricCard,
@@ -12,7 +12,7 @@ import {
     updateMascotImage,
     updateStatusBadge,
     type StatusBadgeView,
-} from "./ui-components";
+} from "./ui-components.ts";
 
 test("status badge updates keep a stable accessible label and use a semantic tone", () => {
     const view: StatusBadgeView = {

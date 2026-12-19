@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MIO_SPRITES } from "./mio-assets.generated";
+import { MIO_SPRITES } from "./mio-assets.generated.ts";
 import {
     ConsecutivePollHysteresis,
     MIO_SLEEP_AFTER_MS,
@@ -13,7 +13,7 @@ import {
     getStreamDescription,
     isCapacitySignal,
     isMioSleepDue,
-} from "./dashboard-presentation";
+} from "./dashboard-presentation.ts";
 import {
     formatFrameAge,
     formatFrameRate,
@@ -22,7 +22,7 @@ import {
     getFrameRateTone,
     getCompanionPoseForFrameRateTone,
     getHealthTone,
-} from "./metrics-presentation";
+} from "./metrics-presentation.ts";
 
 test("frame rate shows the measured rate with a unit and handles missing data", () => {
     assert.equal(formatFrameRate(0), "0.0 fps");

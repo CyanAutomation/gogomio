@@ -1,4 +1,4 @@
-import type { MetricTone, StatusTone, StreamMascotPresentation } from "./dashboard-presentation";
+import type { MetricTone, StatusTone, StreamMascotPresentation } from "./dashboard-presentation.ts";
 
 export type BadgeTone = StatusTone | "info";
 export type IconName = "alert" | "camera" | "chart" | "clock" | "close" | "grid" | "image" | "info" | "link" | "play" | "quality" | "refresh" | "settings" | "stop";

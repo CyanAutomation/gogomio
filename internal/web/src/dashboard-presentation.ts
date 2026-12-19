@@ -1,4 +1,4 @@
-import { MIO_SPRITES } from "./mio-assets.generated";
+import { MIO_SPRITES } from "./mio-assets.generated.ts";
 
 export type StreamState = "ready" | "connecting" | "live" | "reconnecting" | "unavailable" | "capacity";
 export type MioPose = "idle" | "sleeping" | "curious" | "concerned" | "happy" | "worried" | "angry" | "looking";
@@ -91,11 +91,15 @@ export function getStreamMascotPresentation(state: StreamState): StreamStateMasc
 }
 
 export class ConsecutivePollHysteresis<T> {
-    private candidate: T | null = null;
-    private consecutiveCount = 0;
+    private candidate: T | null;
+    private consecutiveCount: number;
     private currentValue: T;
+    private readonly minimumConsecutive: number;
 
-    constructor(initialValue: T, private readonly minimumConsecutive = 2) {
+    constructor(initialValue: T, minimumConsecutive = 2) {
+        this.minimumConsecutive = minimumConsecutive;
+        this.candidate = null;
+        this.consecutiveCount = 0;
         if (!Number.isInteger(minimumConsecutive) || minimumConsecutive < 1) {
             throw new RangeError("minimumConsecutive must be a positive integer");
         }

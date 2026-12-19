@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-import { getStreamMascotPresentation, type StreamState } from "./dashboard-presentation";
+import { getStreamMascotPresentation, type StreamState } from "./dashboard-presentation.ts";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("./app.ts", import.meta.url), "utf8");

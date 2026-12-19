@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { startDashboardPoller } from "./polling";
+import { startDashboardPoller } from "./polling.ts";
 
 test("dashboard poller schedules work only for visible, active views", () => {
     for (const [isVisible, isActive] of [

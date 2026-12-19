@@ -16,16 +16,27 @@ const browserScheduler: SnackbarScheduler = {
 };
 
 export class SnackbarController {
-    private timer: unknown = null;
-    private message: string | null = null;
-    private tone: SnackbarTone | null = null;
-    private paused = false;
+    private timer: unknown;
+    private message: string | null;
+    private tone: SnackbarTone | null;
+    private paused: boolean;
+    private readonly view: SnackbarView;
+    private readonly scheduler: SnackbarScheduler;
+    private readonly durationMs: number;
 
     constructor(
-        private readonly view: SnackbarView,
-        private readonly scheduler: SnackbarScheduler = browserScheduler,
-        private readonly durationMs = 4500,
-    ) {}
+        view: SnackbarView,
+        scheduler: SnackbarScheduler = browserScheduler,
+        durationMs = 4500,
+    ) {
+        this.view = view;
+        this.scheduler = scheduler;
+        this.durationMs = durationMs;
+        this.timer = null;
+        this.message = null;
+        this.tone = null;
+        this.paused = false;
+    }
 
     show(text: string, tone: SnackbarTone = "info"): void {
         if (this.message !== text || this.tone !== tone) {
