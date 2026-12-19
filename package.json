@@ -15,8 +15,8 @@
     "verify:web": "node scripts/check_web_assets.ts"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0",
-    "esbuild": "^0.25.5",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "typescript": "7.0.2"
   }
 }
