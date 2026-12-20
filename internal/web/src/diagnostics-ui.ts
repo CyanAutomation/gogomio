@@ -84,7 +84,7 @@ export class DiagnosticsPanel {
     private readonly announcements: DiagnosticsRefreshAnnouncements;
     private hasData = false;
 
-    constructor(container: HTMLDivElement) {
+    constructor(container: HTMLElement) {
         container.innerHTML = `
             <div class="sr-only" data-diagnostics-live-status role="status" aria-live="polite" aria-atomic="true"></div>
             <div class="notice notice--error diagnostic-notice" data-diagnostics-refresh-error hidden>

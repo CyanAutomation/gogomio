@@ -1009,11 +1009,18 @@
   }
   var diagnosticsRefreshInterval = null;
   var diagnosticsPanel = null;
+  var diagnosticsPanelContainer = null;
+  var diagnosticsPanelUnavailableLogged = false;
   function getStreamController() {
     return window.streamController || null;
   }
   function getDiagnosticsPanel() {
-    if (!diagnosticsPanel) diagnosticsPanel = new DiagnosticsPanel(getElement("diagnostics-content"));
+    const content = document.getElementById("diagnostics-content");
+    if (!content) return null;
+    if (!diagnosticsPanel || diagnosticsPanelContainer !== content) {
+      diagnosticsPanel = new DiagnosticsPanel(content);
+      diagnosticsPanelContainer = content;
+    }
     return diagnosticsPanel;
   }
   function setCompanionPoseFromDiagnostics(data) {
@@ -1085,13 +1092,24 @@
       const data = await response.json();
       setCompanionPoseFromDiagnostics(data);
       getStreamController()?.updateCameraReadiness(data.camera_ready ? "ready" : "unavailable");
-      getDiagnosticsPanel().update(data);
+      const panel = getDiagnosticsPanel();
+      if (!panel) throw new Error("Diagnostics content element is missing");
+      diagnosticsPanelUnavailableLogged = false;
+      panel.update(data);
     } catch (error) {
       handleDiagnosticsFailure(error);
     }
   }
   function handleDiagnosticsFailure(error) {
     const panel = getDiagnosticsPanel();
+    if (!panel) {
+      if (!diagnosticsPanelUnavailableLogged) {
+        console.error("Diagnostics panel is unavailable; cannot display the refresh failure:", error);
+        diagnosticsPanelUnavailableLogged = true;
+      }
+      return;
+    }
+    diagnosticsPanelUnavailableLogged = false;
     if (!panel.fail()) return;
     console.error("Diagnostics request failed:", error);
     const controller = getStreamController();

@@ -138,9 +138,15 @@ test("diagnostics panel keeps its metrics subtree and announces only refresh tra
     assert.equal(liveStatus.textContent, "Diagnostics refresh recovered.");
     assert.equal(refreshError.hidden, true);
     assert.equal(view.innerHTMLWrites, 1);
+    assert.match(view.innerHTML, /data-ui-field="frames-captured"/);
+
+    const framesCaptured = new FakeElement();
+    framesCaptured.textContent = "1,200";
+    view.elements.set('[data-ui-field="frames-captured"]', framesCaptured);
 
     panel.update({ ...healthyDiagnostics, frames_captured: 1201 });
     assert.equal(view.innerHTMLWrites, 1);
+    assert.equal(framesCaptured.textContent, "1,201");
     assert.equal(panel.fail(), true);
     assert.equal(panel.fail(), false);
     assert.equal(liveStatus.textContent, "Diagnostics refresh failed.");

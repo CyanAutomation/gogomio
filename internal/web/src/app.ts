@@ -537,6 +537,8 @@ function getImageResponseStatus(source: string): number {
 // Diagnostics functions
 let diagnosticsRefreshInterval: number | null = null;
 let diagnosticsPanel: DiagnosticsPanel | null = null;
+let diagnosticsPanelContainer: HTMLElement | null = null;
+let diagnosticsPanelUnavailableLogged = false;
 
 declare global {
     interface Window {
@@ -548,8 +550,13 @@ function getStreamController(): StreamController | null {
     return window.streamController || null;
 }
 
-function getDiagnosticsPanel(): DiagnosticsPanel {
-    if (!diagnosticsPanel) diagnosticsPanel = new DiagnosticsPanel(getElement<HTMLDivElement>("diagnostics-content"));
+function getDiagnosticsPanel(): DiagnosticsPanel | null {
+    const content = document.getElementById("diagnostics-content");
+    if (!content) return null;
+    if (!diagnosticsPanel || diagnosticsPanelContainer !== content) {
+        diagnosticsPanel = new DiagnosticsPanel(content);
+        diagnosticsPanelContainer = content;
+    }
     return diagnosticsPanel;
 }
 
@@ -633,7 +640,10 @@ async function fetchDiagnostics(): Promise<void> {
         const data = await response.json() as DiagnosticsResponse;
         setCompanionPoseFromDiagnostics(data);
         getStreamController()?.updateCameraReadiness(data.camera_ready ? "ready" : "unavailable");
-        getDiagnosticsPanel().update(data);
+        const panel = getDiagnosticsPanel();
+        if (!panel) throw new Error("Diagnostics content element is missing");
+        diagnosticsPanelUnavailableLogged = false;
+        panel.update(data);
     } catch (error) {
         handleDiagnosticsFailure(error);
     }
@@ -641,6 +651,14 @@ async function fetchDiagnostics(): Promise<void> {
 
 function handleDiagnosticsFailure(error: unknown): void {
     const panel = getDiagnosticsPanel();
+    if (!panel) {
+        if (!diagnosticsPanelUnavailableLogged) {
+            console.error("Diagnostics panel is unavailable; cannot display the refresh failure:", error);
+            diagnosticsPanelUnavailableLogged = true;
+        }
+        return;
+    }
+    diagnosticsPanelUnavailableLogged = false;
     if (!panel.fail()) return;
     console.error("Diagnostics request failed:", error);
     const controller = getStreamController();
