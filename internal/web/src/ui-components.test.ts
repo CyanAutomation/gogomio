@@ -9,8 +9,11 @@ import {
     renderNotice,
     renderSectionHeading,
     renderStatusMetricCard,
+    announceLiveStatus,
+    setTextContentIfChanged,
     updateMascotImage,
     updateStatusBadge,
+    type LiveStatusView,
     type StatusBadgeView,
 } from "./ui-components.ts";
 
@@ -40,6 +43,35 @@ test("unchanged status badges do not rewrite their live-region label", () => {
     updateStatusBadge(view, "Camera ready", "success");
 
     assert.equal(writes, 0);
+});
+
+test("text primitives only write when visible copy changes", () => {
+    let writes = 0;
+    let currentText = "Camera ready";
+    const view = Object.defineProperty({}, "textContent", {
+        get: () => currentText,
+        set: (value: string | null) => { writes++; currentText = value ?? ""; },
+    }) as Pick<HTMLElement, "textContent">;
+
+    assert.equal(setTextContentIfChanged(view, "Camera ready"), false);
+    assert.equal(setTextContentIfChanged(view, "Camera unavailable"), true);
+    assert.equal(currentText, "Camera unavailable");
+    assert.equal(writes, 1);
+});
+
+test("live status regions announce a changed message without rewriting a repeated one", () => {
+    let writes = 0;
+    let currentText = "";
+    const view = Object.defineProperty({ hidden: true }, "textContent", {
+        get: () => currentText,
+        set: (value: string | null) => { writes++; currentText = value ?? ""; },
+    }) as LiveStatusView;
+
+    assert.equal(announceLiveStatus(view, "Diagnostics refresh failed."), true);
+    assert.equal(view.hidden, false);
+    assert.equal(announceLiveStatus(view, "Diagnostics refresh failed."), false);
+    assert.equal(currentText, "Diagnostics refresh failed.");
+    assert.equal(writes, 1);
 });
 
 test("MIO avatar component updates its pose and uses a reusable size variant", () => {
@@ -92,4 +124,11 @@ test("notices compose accessible decorative icons and escaped user-facing copy",
         renderNotice("error", "System <status>", "Camera <offline> & waiting", "alert"),
         '<div class="notice notice--error diagnostic-notice"><strong><svg class="icon icon--small" aria-hidden="true" focusable="false"><use href="#icon-alert"></use></svg> System &lt;status&gt;</strong><p>Camera &lt;offline&gt; &amp; waiting</p></div>',
     );
+});
+
+test("shared cards and notices expose keyed fields for stable in-place updates", () => {
+    assert.match(renderStatusMetricCard("Camera", "Ready", "success", { valueField: "camera-status", toneField: "camera-status" }), /data-ui-field="camera-status"/);
+    assert.match(renderMetricCard("Error rate", "0.0%", "success", { valueField: "error-rate", toneField: "error-rate" }), /data-ui-tone-field="error-rate"/);
+    assert.match(renderMetricRow("Frame rate", "24.0 fps", "camera", "neutral", { valueField: "frame-rate" }), /data-ui-field="frame-rate"/);
+    assert.match(renderNotice("info", "System status", "Camera ready", "info", { valueField: "system-message", toneField: "system-message" }), /data-ui-field="system-message"/);
 });

@@ -232,29 +232,55 @@
     return `<div class="section-heading"><h3 class="section-title">${renderIcon(icon)}<span>${escapeHTML(title)}</span></h3></div>`;
   }
   function updateStatusBadge(view, label, tone) {
-    view.root.className = `ui-badge ui-badge--${tone}`;
-    if (view.label.textContent !== label) view.label.textContent = label;
+    setClassModifier(view.root, "ui-badge--", tone);
+    setTextContentIfChanged(view.label, label);
+  }
+  function setTextContentIfChanged(view, text) {
+    if (view.textContent === text) return false;
+    view.textContent = text;
+    return true;
+  }
+  function announceLiveStatus(view, message) {
+    const changed = setTextContentIfChanged(view, message);
+    view.hidden = message.length === 0;
+    return changed;
+  }
+  function setClassModifier(view, prefix, modifier) {
+    const classes = view.className.split(/\s+/).filter(Boolean);
+    const current = classes.find((className) => className.startsWith(prefix)) ?? null;
+    const next = modifier === null ? null : `${prefix}${modifier}`;
+    if (current === next) return false;
+    const updated = classes.filter((className) => !className.startsWith(prefix));
+    if (next !== null) updated.push(next);
+    view.className = updated.join(" ");
+    return true;
   }
   function updateMascotImage(image, presentation, size, decorative = false) {
     image.src = presentation.src;
     image.alt = decorative ? "" : presentation.alt;
     image.className = `mio-avatar mio-avatar--${size} ${presentation.animationClass}`;
   }
-  function renderStatusBadge(label, tone) {
-    return `<span class="ui-badge ui-badge--${tone}"><span class="ui-badge__dot" aria-hidden="true"></span><span class="ui-badge__label">${escapeHTML(label)}</span></span>`;
+  function renderStatusBadge(label, tone, fields = {}) {
+    return `<span class="ui-badge ui-badge--${tone}"${renderToneField(fields.toneField)}><span class="ui-badge__dot" aria-hidden="true"></span><span class="ui-badge__label"${renderValueField(fields.valueField)}>${escapeHTML(label)}</span></span>`;
   }
-  function renderStatusMetricCard(label, status, tone) {
-    return `<div class="metric-card metric-card--status"><div class="metric-card__label">${escapeHTML(label)}</div>${renderStatusBadge(status, tone)}</div>`;
+  function renderStatusMetricCard(label, status, tone, fields = {}) {
+    return `<div class="metric-card metric-card--status"><div class="metric-card__label">${escapeHTML(label)}</div>${renderStatusBadge(status, tone, fields)}</div>`;
   }
-  function renderNotice(tone, title, message, icon) {
-    return `<div class="notice notice--${tone} diagnostic-notice"><strong>${renderIcon(icon)} ${escapeHTML(title)}</strong><p>${escapeHTML(message)}</p></div>`;
+  function renderNotice(tone, title, message, icon, fields = {}) {
+    return `<div class="notice notice--${tone} diagnostic-notice"${renderToneField(fields.toneField)}><strong>${renderIcon(icon)} ${escapeHTML(title)}</strong><p${renderValueField(fields.valueField)}>${escapeHTML(message)}</p></div>`;
   }
-  function renderMetricCard(label, value, tone = "neutral") {
-    return `<div class="metric-card"><div class="metric-card__label">${escapeHTML(label)}</div><div class="metric-card__value metric-card__value--${tone}">${escapeHTML(value)}</div></div>`;
+  function renderMetricCard(label, value, tone = "neutral", fields = {}) {
+    return `<div class="metric-card"><div class="metric-card__label">${escapeHTML(label)}</div><div class="metric-card__value metric-card__value--${tone}"${renderValueField(fields.valueField)}${renderToneField(fields.toneField)}>${escapeHTML(value)}</div></div>`;
   }
-  function renderMetricRow(label, value, icon, tone = "neutral") {
+  function renderMetricRow(label, value, icon, tone = "neutral", fields = {}) {
     const toneClass = tone === "error" ? " metric-card__value--error" : "";
-    return `<div class="metric-row"><span class="metric-row__label">${renderIcon(icon)}<span>${escapeHTML(label)}</span></span><span class="metric-row__value${toneClass}">${escapeHTML(value)}</span></div>`;
+    return `<div class="metric-row"><span class="metric-row__label">${renderIcon(icon)}<span>${escapeHTML(label)}</span></span><span class="metric-row__value${toneClass}"${renderValueField(fields.valueField)}${renderToneField(fields.toneField)}>${escapeHTML(value)}</span></div>`;
+  }
+  function renderValueField(field) {
+    return field ? ` data-ui-field="${escapeHTML(field)}"` : "";
+  }
+  function renderToneField(field) {
+    return field ? ` data-ui-tone-field="${escapeHTML(field)}"` : "";
   }
   function escapeHTML(value) {
     const entities = {
@@ -280,60 +306,89 @@
     return "happy";
   }
   function renderDiagnosticsContent(data) {
+    const view = getDiagnosticsViewModel(data);
     return `
         ${renderSectionHeading("Camera health", "camera")}
-        ${renderDiagnosticsSummary(data)}
-        ${renderDiagnosticsDetails(data)}
+        ${renderDiagnosticsSummary(view)}
+        ${renderDiagnosticsDetails(view)}
         <div class="refresh-indicator">${renderIcon("refresh")}<span>Refreshes every 3 seconds</span></div>
     `;
   }
-  function renderDiagnosticsSummary(data) {
+  function getDiagnosticsViewModel(data) {
+    const errorRate = Number(data.error_rate_percent || 0);
+    const consecutiveFailures = Number(data.capture_failures_consecutive || 0);
     const healthTone = getHealthTone(
       data.health_status,
       data.camera_ready,
-      Number(data.error_rate_percent || 0),
-      Number(data.capture_failures_consecutive || 0)
+      errorRate,
+      consecutiveFailures
     );
     const fallback = data.camera_backend === "mock-fallback";
     const mock = data.camera_backend === "mock";
     const cameraTone = !data.camera_ready ? "error" : fallback || mock ? "warning" : "success";
     const cameraStatus = !data.camera_ready ? "Unavailable" : fallback ? "Simulated fallback" : mock ? "Test camera" : "Ready";
     const noticeTone = healthTone === "neutral" ? "info" : healthTone;
-    return `
-        <div class="diagnostic-summary-grid">
-            ${renderStatusMetricCard("Camera", cameraStatus, cameraTone)}
-            ${renderStatusMetricCard("System health", data.health_status || "Unknown", healthTone)}
-        </div>
-        ${renderNotice(noticeTone, "System status", data.message || "No status details right now.", noticeTone === "error" ? "alert" : "info")}
-    `;
-  }
-  function renderDiagnosticsDetails(data) {
-    const errorRate = Number(data.error_rate_percent || 0);
-    const consecutiveFailures = Number(data.capture_failures_consecutive || 0);
-    const healthTone = getHealthTone(data.health_status, data.camera_ready, errorRate, consecutiveFailures);
-    const quality = Number(data.jpeg_quality || 0);
     const framesCaptured = Number(data.frames_captured || 0);
     const connections = Number(data.stream_connections || 0);
     const maximumConnections = Number(data.max_stream_connections || 0);
     const totalFailures = Number(data.capture_failures_total || 0);
+    return {
+      fields: {
+        cameraStatus,
+        systemHealth: data.health_status || "Unknown",
+        systemMessage: data.message || "No status details right now.",
+        uptime: formatUptime(Number(data.uptime_seconds || 0)),
+        errorRate: `${errorRate.toFixed(1)}%`,
+        frameRate: formatFrameRate(Number(data.fps_current ?? Number.NaN)),
+        cameraSource: data.camera_backend || "Unknown",
+        resolution: formatResolution(data.resolution),
+        jpegQuality: `${Number(data.jpeg_quality || 0)}%`,
+        framesCaptured: framesCaptured.toLocaleString(),
+        lastFrameAge: formatFrameAge(data.last_frame_age_seconds),
+        activeStreams: formatStreamConnections(connections, maximumConnections),
+        recentFailures: String(consecutiveFailures),
+        totalFailures: String(totalFailures)
+      },
+      tones: {
+        cameraStatus: cameraTone,
+        systemHealth: healthTone,
+        systemMessage: noticeTone,
+        errorRate: healthTone,
+        recentFailures: consecutiveFailures > 0 ? "error" : "neutral"
+      }
+    };
+  }
+  function renderDiagnosticsSummary(view) {
+    const cameraStatusFields = { valueField: "camera-status", toneField: "camera-status" };
+    const systemHealthFields = { valueField: "system-health", toneField: "system-health" };
+    const systemMessageFields = { valueField: "system-message", toneField: "system-message" };
+    return `
+        <div class="diagnostic-summary-grid">
+            ${renderStatusMetricCard("Camera", view.fields.cameraStatus, view.tones.cameraStatus, cameraStatusFields)}
+            ${renderStatusMetricCard("System health", view.fields.systemHealth, view.tones.systemHealth, systemHealthFields)}
+        </div>
+        ${renderNotice(view.tones.systemMessage, "System status", view.fields.systemMessage, view.tones.systemMessage === "error" ? "alert" : "info", systemMessageFields)}
+    `;
+  }
+  function renderDiagnosticsDetails(view) {
     return `
         <details class="diagnostics-details">
             <summary class="disclosure-summary">Detailed metrics</summary>
             <div class="diagnostics-secondary-grid">
-                ${renderMetricCard("Uptime", formatUptime(Number(data.uptime_seconds || 0)))}
-                ${renderMetricCard("Error rate", `${errorRate.toFixed(1)}%`, healthTone)}
+                ${renderMetricCard("Uptime", view.fields.uptime, "neutral", { valueField: "uptime" })}
+                ${renderMetricCard("Error rate", view.fields.errorRate, view.tones.errorRate, { valueField: "error-rate", toneField: "error-rate" })}
             </div>
 
             <div class="diagnostic-metric-list">
-                ${renderMetricRow("Frame rate", formatFrameRate(Number(data.fps_current ?? Number.NaN)), "camera")}
-                ${data.camera_backend ? renderMetricRow("Camera source", data.camera_backend, "camera") : ""}
-                ${renderMetricRow("Resolution", formatResolution(data.resolution), "grid")}
-                ${renderMetricRow("JPEG quality", `${quality}%`, "quality")}
-                ${renderMetricRow("Frames captured", framesCaptured.toLocaleString(), "image")}
-                ${renderMetricRow("Last frame age", formatFrameAge(data.last_frame_age_seconds), "clock")}
-                ${renderMetricRow("Active streams", formatStreamConnections(connections, maximumConnections), "link")}
-                ${renderMetricRow("Recent failures", consecutiveFailures, "alert", consecutiveFailures > 0 ? "error" : "neutral")}
-                ${renderMetricRow("Total failures", totalFailures, "chart")}
+                ${renderMetricRow("Frame rate", view.fields.frameRate, "camera", "neutral", { valueField: "frame-rate" })}
+                ${renderMetricRow("Camera source", view.fields.cameraSource, "camera", "neutral", { valueField: "camera-source" })}
+                ${renderMetricRow("Resolution", view.fields.resolution, "grid", "neutral", { valueField: "resolution" })}
+                ${renderMetricRow("JPEG quality", view.fields.jpegQuality, "quality", "neutral", { valueField: "jpeg-quality" })}
+                ${renderMetricRow("Frames captured", view.fields.framesCaptured, "image", "neutral", { valueField: "frames-captured" })}
+                ${renderMetricRow("Last frame age", view.fields.lastFrameAge, "clock", "neutral", { valueField: "last-frame-age" })}
+                ${renderMetricRow("Active streams", view.fields.activeStreams, "link", "neutral", { valueField: "active-streams" })}
+                ${renderMetricRow("Recent failures", view.fields.recentFailures, "alert", view.tones.recentFailures, { valueField: "recent-failures", toneField: "recent-failures" })}
+                ${renderMetricRow("Total failures", view.fields.totalFailures, "chart", "neutral", { valueField: "total-failures" })}
             </div>
         </details>
     `;
@@ -347,6 +402,94 @@
     if (hours > 0) return `${hours}h ${mins}m`;
     if (mins > 0) return `${mins}m ${secs}s`;
     return `${secs}s`;
+  }
+
+  // internal/web/src/diagnostics-ui.ts
+  var DiagnosticsRefreshAnnouncements = class {
+    constructor(announce) {
+      this.state = "unknown";
+      this.announce = announce;
+    }
+    refreshed() {
+      if (this.state === "failed") this.announce("Diagnostics refresh recovered.");
+      this.state = "available";
+    }
+    failed() {
+      if (this.state === "failed") return false;
+      this.state = "failed";
+      this.announce("Diagnostics refresh failed.");
+      return true;
+    }
+  };
+  function updateDiagnosticsContent(content, data) {
+    const view = getDiagnosticsViewModel(data);
+    const fields = {
+      "camera-status": view.fields.cameraStatus,
+      "system-health": view.fields.systemHealth,
+      "system-message": view.fields.systemMessage,
+      uptime: view.fields.uptime,
+      "error-rate": view.fields.errorRate,
+      "frame-rate": view.fields.frameRate,
+      "camera-source": view.fields.cameraSource,
+      resolution: view.fields.resolution,
+      "jpeg-quality": view.fields.jpegQuality,
+      "frames-captured": view.fields.framesCaptured,
+      "last-frame-age": view.fields.lastFrameAge,
+      "active-streams": view.fields.activeStreams,
+      "recent-failures": view.fields.recentFailures,
+      "total-failures": view.fields.totalFailures
+    };
+    for (const [field, value] of Object.entries(fields)) {
+      const target = content.querySelector(`[data-ui-field="${field}"]`);
+      if (target) setTextContentIfChanged(target, value);
+    }
+    const tones = [
+      ["camera-status", "ui-badge--", view.tones.cameraStatus],
+      ["system-health", "ui-badge--", view.tones.systemHealth],
+      ["system-message", "notice--", view.tones.systemMessage],
+      ["error-rate", "metric-card__value--", view.tones.errorRate],
+      ["recent-failures", "metric-card__value--", view.tones.recentFailures === "error" ? "error" : ""]
+    ];
+    for (const [field, prefix, tone] of tones) {
+      const target = content.querySelector(`[data-ui-tone-field="${field}"]`);
+      if (target) setClassModifier(target, prefix, tone || null);
+    }
+  }
+  var DiagnosticsPanel = class {
+    constructor(container) {
+      this.hasData = false;
+      container.innerHTML = `
+            <div class="sr-only" data-diagnostics-live-status role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="notice notice--error diagnostic-notice" data-diagnostics-refresh-error hidden>
+                <strong>Diagnostics unavailable</strong>
+                <p>MIO couldn't refresh diagnostics just now. It will try again automatically.</p>
+            </div>
+            <div data-diagnostics-view></div>
+        `;
+      this.liveStatus = requirePanelElement(container, "[data-diagnostics-live-status]");
+      this.refreshError = requirePanelElement(container, "[data-diagnostics-refresh-error]");
+      this.view = requirePanelElement(container, "[data-diagnostics-view]");
+      this.announcements = new DiagnosticsRefreshAnnouncements((message) => announceLiveStatus(this.liveStatus, message));
+    }
+    update(data) {
+      if (this.hasData) {
+        updateDiagnosticsContent(this.view, data);
+      } else {
+        this.view.innerHTML = renderDiagnosticsContent(data);
+        this.hasData = true;
+      }
+      this.refreshError.hidden = true;
+      this.announcements.refreshed();
+    }
+    fail() {
+      this.refreshError.hidden = false;
+      return this.announcements.failed();
+    }
+  };
+  function requirePanelElement(container, selector) {
+    const element = container.querySelector(selector);
+    if (!element) throw new Error(`Diagnostics panel is missing ${selector}`);
+    return element;
   }
 
   // internal/web/src/aspect-ratio.ts
@@ -865,8 +1008,20 @@
     return entries[entries.length - 1]?.responseStatus ?? 0;
   }
   var diagnosticsRefreshInterval = null;
+  var diagnosticsPanel = null;
+  var diagnosticsPanelContainer = null;
+  var diagnosticsPanelUnavailableLogged = false;
   function getStreamController() {
     return window.streamController || null;
+  }
+  function getDiagnosticsPanel() {
+    const content = document.getElementById("diagnostics-content");
+    if (!content) return null;
+    if (!diagnosticsPanel || diagnosticsPanelContainer !== content) {
+      diagnosticsPanel = new DiagnosticsPanel(content);
+      diagnosticsPanelContainer = content;
+    }
+    return diagnosticsPanel;
   }
   function setCompanionPoseFromDiagnostics(data) {
     const controller = getStreamController();
@@ -937,26 +1092,28 @@
       const data = await response.json();
       setCompanionPoseFromDiagnostics(data);
       getStreamController()?.updateCameraReadiness(data.camera_ready ? "ready" : "unavailable");
-      updateDiagnosticsContent(getElement("diagnostics-content"), data);
+      const panel = getDiagnosticsPanel();
+      if (!panel) throw new Error("Diagnostics content element is missing");
+      diagnosticsPanelUnavailableLogged = false;
+      panel.update(data);
     } catch (error) {
       handleDiagnosticsFailure(error);
     }
   }
-  function updateDiagnosticsContent(content, data) {
-    const existingDetails = content.querySelector(".diagnostics-details");
-    const detailsWereOpen = existingDetails?.open ?? false;
-    const detailsHadFocus = existingDetails?.contains(document.activeElement) ?? false;
-    content.innerHTML = renderDiagnosticsContent(data);
-    const updatedDetails = content.querySelector(".diagnostics-details");
-    if (!updatedDetails) return;
-    updatedDetails.open = detailsWereOpen;
-    if (detailsHadFocus) updatedDetails.querySelector("summary")?.focus();
-  }
   function handleDiagnosticsFailure(error) {
+    const panel = getDiagnosticsPanel();
+    if (!panel) {
+      if (!diagnosticsPanelUnavailableLogged) {
+        console.error("Diagnostics panel is unavailable; cannot display the refresh failure:", error);
+        diagnosticsPanelUnavailableLogged = true;
+      }
+      return;
+    }
+    diagnosticsPanelUnavailableLogged = false;
+    if (!panel.fail()) return;
     console.error("Diagnostics request failed:", error);
     const controller = getStreamController();
     if (controller && !controller.isStreaming) controller.setPlaceholderPose("concerned");
-    getElement("diagnostics-content").innerHTML = `<div class="notice notice--error" role="alert">MIO couldn't load diagnostics just now. Please try again in a moment.</div>`;
   }
   document.addEventListener("DOMContentLoaded", () => {
     window.streamController = new StreamController();
