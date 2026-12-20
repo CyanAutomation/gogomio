@@ -1,9 +1,9 @@
 import { requestCameraConfig, requestCameraReadiness, requestDiagnostics, requestLiveMetrics, requestStopStream } from "./api";
 import {
     getDiagnosticsCompanionPose,
-    renderDiagnosticsContent,
     type DiagnosticsResponse,
 } from "./diagnostics-presentation";
+import { DiagnosticsPanel } from "./diagnostics-ui";
 import {
     getLiveMetricsPresentation,
     type CameraConfigResponse,
@@ -536,6 +536,7 @@ function getImageResponseStatus(source: string): number {
 
 // Diagnostics functions
 let diagnosticsRefreshInterval: number | null = null;
+let diagnosticsPanel: DiagnosticsPanel | null = null;
 
 declare global {
     interface Window {
@@ -545,6 +546,11 @@ declare global {
 
 function getStreamController(): StreamController | null {
     return window.streamController || null;
+}
+
+function getDiagnosticsPanel(): DiagnosticsPanel {
+    if (!diagnosticsPanel) diagnosticsPanel = new DiagnosticsPanel(getElement<HTMLDivElement>("diagnostics-content"));
+    return diagnosticsPanel;
 }
 
 function setCompanionPoseFromDiagnostics(data: DiagnosticsResponse): void {
@@ -627,30 +633,18 @@ async function fetchDiagnostics(): Promise<void> {
         const data = await response.json() as DiagnosticsResponse;
         setCompanionPoseFromDiagnostics(data);
         getStreamController()?.updateCameraReadiness(data.camera_ready ? "ready" : "unavailable");
-        updateDiagnosticsContent(getElement<HTMLDivElement>("diagnostics-content"), data);
+        getDiagnosticsPanel().update(data);
     } catch (error) {
         handleDiagnosticsFailure(error);
     }
 }
 
-function updateDiagnosticsContent(content: HTMLDivElement, data: DiagnosticsResponse): void {
-    const existingDetails = content.querySelector<HTMLDetailsElement>(".diagnostics-details");
-    const detailsWereOpen = existingDetails?.open ?? false;
-    const detailsHadFocus = existingDetails?.contains(document.activeElement) ?? false;
-    content.innerHTML = renderDiagnosticsContent(data);
-
-    const updatedDetails = content.querySelector<HTMLDetailsElement>(".diagnostics-details");
-    if (!updatedDetails) return;
-    updatedDetails.open = detailsWereOpen;
-    if (detailsHadFocus) updatedDetails.querySelector("summary")?.focus();
-}
-
 function handleDiagnosticsFailure(error: unknown): void {
+    const panel = getDiagnosticsPanel();
+    if (!panel.fail()) return;
     console.error("Diagnostics request failed:", error);
     const controller = getStreamController();
     if (controller && !controller.isStreaming) controller.setPlaceholderPose("concerned");
-    getElement<HTMLDivElement>("diagnostics-content").innerHTML =
-        `<div class="notice notice--error" role="alert">MIO couldn't load diagnostics just now. Please try again in a moment.</div>`;
 }
 
 // Initialize when DOM is ready

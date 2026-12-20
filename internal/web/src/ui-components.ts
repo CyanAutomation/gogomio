@@ -12,6 +12,19 @@ export interface StatusBadgeView {
     label: Pick<HTMLElement, "textContent">;
 }
 
+export interface DynamicUiFieldOptions {
+    valueField?: string;
+    toneField?: string;
+}
+
+export interface TextContentView {
+    textContent: string | null;
+}
+
+export interface LiveStatusView extends TextContentView {
+    hidden: boolean;
+}
+
 export interface MascotImageView {
     src: string;
     alt: string;
@@ -30,8 +43,35 @@ export function renderSectionHeading(title: string, icon: IconName): string {
 
 /** Updates a reusable status badge without rewriting an unchanged live-region label. */
 export function updateStatusBadge(view: StatusBadgeView, label: string, tone: BadgeTone): void {
-    view.root.className = `ui-badge ui-badge--${tone}`;
-    if (view.label.textContent !== label) view.label.textContent = label;
+    setClassModifier(view.root, "ui-badge--", tone);
+    setTextContentIfChanged(view.label, label);
+}
+
+/** Updates text without needlessly replacing an unchanged string in the DOM. */
+export function setTextContentIfChanged(view: TextContentView, text: string): boolean {
+    if (view.textContent === text) return false;
+    view.textContent = text;
+    return true;
+}
+
+/** Announces one changed message through a stable polite status region. */
+export function announceLiveStatus(view: LiveStatusView, message: string): boolean {
+    const changed = setTextContentIfChanged(view, message);
+    view.hidden = message.length === 0;
+    return changed;
+}
+
+/** Replaces one class modifier while preserving the element's other classes. */
+export function setClassModifier(view: Pick<HTMLElement, "className">, prefix: string, modifier: string | null): boolean {
+    const classes = view.className.split(/\s+/).filter(Boolean);
+    const current = classes.find(className => className.startsWith(prefix)) ?? null;
+    const next = modifier === null ? null : `${prefix}${modifier}`;
+    if (current === next) return false;
+
+    const updated = classes.filter(className => !className.startsWith(prefix));
+    if (next !== null) updated.push(next);
+    view.className = updated.join(" ");
+    return true;
 }
 
 /** Updates a shared MIO avatar while keeping its size and motion as reusable variants. */
@@ -47,23 +87,23 @@ export function updateMascotImage(
 }
 
 /** Renders the shared status badge used in dynamically-built diagnostics cards. */
-function renderStatusBadge(label: string, tone: BadgeTone): string {
-    return `<span class="ui-badge ui-badge--${tone}"><span class="ui-badge__dot" aria-hidden="true"></span><span class="ui-badge__label">${escapeHTML(label)}</span></span>`;
+function renderStatusBadge(label: string, tone: BadgeTone, fields: DynamicUiFieldOptions = {}): string {
+    return `<span class="ui-badge ui-badge--${tone}"${renderToneField(fields.toneField)}><span class="ui-badge__dot" aria-hidden="true"></span><span class="ui-badge__label"${renderValueField(fields.valueField)}>${escapeHTML(label)}</span></span>`;
 }
 
 /** Renders a metric tile that pairs a readable label with the shared status badge. */
-export function renderStatusMetricCard(label: string, status: string, tone: BadgeTone): string {
-    return `<div class="metric-card metric-card--status"><div class="metric-card__label">${escapeHTML(label)}</div>${renderStatusBadge(status, tone)}</div>`;
+export function renderStatusMetricCard(label: string, status: string, tone: BadgeTone, fields: DynamicUiFieldOptions = {}): string {
+    return `<div class="metric-card metric-card--status"><div class="metric-card__label">${escapeHTML(label)}</div>${renderStatusBadge(status, tone, fields)}</div>`;
 }
 
 /** Renders a tone-coded notice with escaped copy and a decorative shared icon. */
-export function renderNotice(tone: NoticeTone, title: string, message: unknown, icon: IconName): string {
-    return `<div class="notice notice--${tone} diagnostic-notice"><strong>${renderIcon(icon)} ${escapeHTML(title)}</strong><p>${escapeHTML(message)}</p></div>`;
+export function renderNotice(tone: NoticeTone, title: string, message: unknown, icon: IconName, fields: DynamicUiFieldOptions = {}): string {
+    return `<div class="notice notice--${tone} diagnostic-notice"${renderToneField(fields.toneField)}><strong>${renderIcon(icon)} ${escapeHTML(title)}</strong><p${renderValueField(fields.valueField)}>${escapeHTML(message)}</p></div>`;
 }
 
 /** Renders a shared metric card with escaped content and a constrained semantic tone. */
-export function renderMetricCard(label: string, value: unknown, tone: MetricTone = "neutral"): string {
-    return `<div class="metric-card"><div class="metric-card__label">${escapeHTML(label)}</div><div class="metric-card__value metric-card__value--${tone}">${escapeHTML(value)}</div></div>`;
+export function renderMetricCard(label: string, value: unknown, tone: MetricTone = "neutral", fields: DynamicUiFieldOptions = {}): string {
+    return `<div class="metric-card"><div class="metric-card__label">${escapeHTML(label)}</div><div class="metric-card__value metric-card__value--${tone}"${renderValueField(fields.valueField)}${renderToneField(fields.toneField)}>${escapeHTML(value)}</div></div>`;
 }
 
 /** Renders a diagnostics row with escaped text and constrained icon and tone values. */
@@ -72,9 +112,18 @@ export function renderMetricRow(
     value: unknown,
     icon: MetricRowIcon,
     tone: MetricRowTone = "neutral",
+    fields: DynamicUiFieldOptions = {},
 ): string {
     const toneClass = tone === "error" ? " metric-card__value--error" : "";
-    return `<div class="metric-row"><span class="metric-row__label">${renderIcon(icon)}<span>${escapeHTML(label)}</span></span><span class="metric-row__value${toneClass}">${escapeHTML(value)}</span></div>`;
+    return `<div class="metric-row"><span class="metric-row__label">${renderIcon(icon)}<span>${escapeHTML(label)}</span></span><span class="metric-row__value${toneClass}"${renderValueField(fields.valueField)}${renderToneField(fields.toneField)}>${escapeHTML(value)}</span></div>`;
+}
+
+function renderValueField(field?: string): string {
+    return field ? ` data-ui-field="${escapeHTML(field)}"` : "";
+}
+
+function renderToneField(field?: string): string {
+    return field ? ` data-ui-tone-field="${escapeHTML(field)}"` : "";
 }
 
 function escapeHTML(value: unknown): string {
