@@ -1,4 +1,14 @@
 {
+  "entry": [
+    "internal/web/src/app.ts",
+    "internal/web/src/*.test.ts",
+    "scripts/check_web_assets.ts",
+    "scripts/generate_mio_assets.ts",
+    "scripts/version_web_assets.ts",
+    "scripts/validate-soyuz-url.ts",
+    "scripts/validate-soyuz-run-id.ts",
+    "scripts/test_validate_soyuz.ts"
+  ],
   "ignorePatterns": [
     "internal/web/generated/**"
   ],
