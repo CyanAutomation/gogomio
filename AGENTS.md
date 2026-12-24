@@ -19,3 +19,5 @@ Before pushing or declaring the PR ready, also audit the full proposed PR delta 
 Do not confuse a successful staged audit with a clean full-PR audit. Report the actual verdict (clean, warnings, introduced findings, or execution error), distinguishing new findings from inherited findings. Fix or explain new findings without weakening tests or adding broad suppressions; if the target or audit cannot be resolved, report that limitation instead of claiming a pass. CI reporting is advisory; its green job status alone is not proof of a clean audit.
 
 CI runs the same advisory audit against the actual pull request merge base. A reported finding is advisory; an execution error is reported separately. This does not replace or change existing required checks.
+
+Successful Fallow execution is required for a green audit job; valid findings remain advisory. Review bounded finding identities and the exact-head validated JSON artifact (seven-day retention). Report audit install, execution, base resolution, validation, and artifact failures as unverified; never treat inherited debt as a merge gate.
