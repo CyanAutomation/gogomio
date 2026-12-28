@@ -151,11 +151,11 @@ function hasConsistentGates(report, status, version) {
   ].every(Boolean);
 }
 
-function hasDegradedAnalysis(report, version) {
+export function hasDegradedAnalysis(report, version) {
   const items = version === '4.0.1'
     ? report.workspace_diagnostics
     : report.dead_code?.workspace_diagnostics;
-  return items.some(item => item.degrades_analysis === true);
+  return Array.isArray(items) && items.some(item => item.degrades_analysis === true);
 }
 
 export function classifyAudit(report, status, base, head, expectedVersion = '3.59.1', stylingMode = 'enabled') {

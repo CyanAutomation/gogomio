@@ -6,7 +6,7 @@ import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artifactReport, classifyAudit, summarize } from './fallow-ci-report.mjs';
+import { artifactReport, classifyAudit, hasDegradedAnalysis, summarize } from './fallow-ci-report.mjs';
 
 const base = 'a'.repeat(40);
 const head = 'b'.repeat(40);
@@ -165,6 +165,14 @@ test('degrading analysis diagnostics fail closed without blocking informational 
   assert.equal(classifyAudit(report, 0, base, head).exit, 0);
   report.dead_code.workspace_diagnostics.push({ kind: 'source-parse-degraded', degrades_analysis: true });
   assert.equal(classifyAudit(report, 0, base, head).exit, 2);
+});
+
+test('degraded analysis detection safely handles missing diagnostic arrays', () => {
+  assert.equal(hasDegradedAnalysis({ dead_code: {} }, '3.59.1'), false);
+  assert.equal(hasDegradedAnalysis({}, '4.0.1'), false);
+  assert.equal(hasDegradedAnalysis({
+    dead_code: { workspace_diagnostics: [{ kind: 'partial-parse', degrades_analysis: true }] },
+  }, '3.59.1'), true);
 });
 
 test('CLI keeps verdict on summary write failure and isolates raw JSON from workflow commands', () => {
