@@ -1,5 +1,10 @@
 # AGENTS.md
 
+## Programmatic capability parity
+
+- For each meaningful user-visible data read or domain action, provide a documented, typed, tested programmatic equivalent where appropriate. Share domain logic, validation, and authorization across callers. Do not weaken authorization, expose privileged operations outside existing authorization/trust boundaries, or add endpoints for presentation-only behavior. New features should demonstrate parity or document a concise rationale.
+- This service already provides HTTP/OpenAPI and a CLI over its HTTP routes; keep the embedded UI, CLI, and documented server capabilities aligned.
+
 ## Fallow changed-code audit
 
 GoGoMio's TypeScript web UI and Node scripts. See `CLAUDE.md` for project-specific architecture and validation guidance. Keep Go and existing web validation unchanged. The compiled `internal/web/generated/` assets are excluded; their TypeScript source is analyzed.
