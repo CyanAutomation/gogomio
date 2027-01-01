@@ -26,6 +26,9 @@ jobs:
       - name: Check source-backed documentation contracts
         run: python3 scripts/test_documentation_contracts.py
 
+      - name: Check Docker Compose configuration contracts
+        run: python3 scripts/test_compose_contracts.py
+
       - name: Lint canonical documentation
         uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:

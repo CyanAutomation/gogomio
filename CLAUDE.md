@@ -63,7 +63,7 @@ cmd/gogomio/main.go
 
 **`internal/cli/`** — Standard-library command dispatcher. Commands (`status`, `config`, `health`, `snapshot`, `diagnostics`) send HTTP requests to the running server.
 
-**`internal/config/`** — Env var loading and validation. Key vars: `MIO_RESOLUTION`, `MIO_FPS`, `MIO_TARGET_FPS`, `MIO_MOCK` (enable mock camera). See `.env.example` for full list.
+**`internal/config/`** — Env var loading and validation. Key vars: `MIO_RESOLUTION`, `MIO_FPS`, `MIO_TARGET_FPS`, `MOCK_CAMERA` (enable mock camera). See the README Configuration section for the full list; `.env.example` contains optional Compose overrides.
 
 **`internal/settings/`** — Persistent file-based settings with OS-appropriate file locking (`filelock_unix.go` / `filelock_windows.go`).
 

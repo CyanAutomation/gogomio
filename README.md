@@ -139,18 +139,19 @@ curl http://localhost:8000/api/config | jq
 git clone https://github.com/CyanAutomation/gogomio.git
 cd gogomio
 
-# Copy and edit environment settings for your Pi
+# Copy the optional deployment override template
 cp .env.example .env
-# Then update values in .env (for example: MOCK_CAMERA=false, MIO_RESOLUTION=1280x720)
+# Uncomment only deployment-specific values you need. Change camera/server
+# startup defaults in the environment block of docker-compose.yml.
 
 # Run in Docker
-docker-compose --env-file .env up -d
+docker compose up -d
 
 # View logs
-docker-compose logs -f gogomio
+docker compose logs -f gogomio
 
 # Optional: confirm backend binaries discovered at startup
-docker-compose logs gogomio | grep camera-check
+docker compose logs gogomio | grep camera-check
 
 # Access streams
 # - Streaming: http://YOUR_PI_IP:8000/stream.mjpg
@@ -433,7 +434,7 @@ Application environment variables and defaults:
 | `MIO_CORS_ALLOWED_ORIGINS` | Unset | Optional comma-separated exact origins allowed for browser cross-origin API requests; wildcards and paths are rejected. |
 | `MIO_ENABLE_PPROF` | Disabled | Set to `true` to start Go profiling on `127.0.0.1:6060`; it is available only from container loopback. |
 
-The Pi Compose file also reads deployment variables such as `GOGOMIO_PORT` and `TZ` from `.env`; see [.env.example](.env.example). `./scripts/bootstrap.sh` checks for the legacy `docker-compose` command; Docker Compose plugin users can run `docker compose` directly.
+The Pi Compose file keeps camera/server startup defaults in its environment block. It reads optional deployment and advanced settings such as `GOGOMIO_PORT`, `GOGOMIO_BIND_ADDRESS`, `TZ`, and `MIO_TRUSTED_PROXY_CIDRS` from `.env`; see [.env.example](.env.example). These values are read at process start, so restart the container after changing them. `./scripts/bootstrap.sh` checks for the legacy `docker-compose` command; Docker Compose plugin users can run `docker compose` directly.
 
 For a TLS-terminating proxy, set `MIO_TRUSTED_PROXY_CIDRS` to the proxy's source CIDR, preserve the public `Host`, and configure the proxy to overwrite `X-Forwarded-Proto` and safely set or append `X-Forwarded-For`. This lets same-origin browser mutations work over HTTPS and keeps client IP rate limiting tied to the actual client. Do not trust these headers from arbitrary peers.
 
@@ -631,7 +632,7 @@ Basic Auth does not encrypt credentials or camera traffic. Keep using an encrypt
 - [ ] Rate limiting understood (100 req/10sec per IP)
 - [ ] Camera is on trusted device/network
 
-The supplied Raspberry Pi `docker-compose.yml` runs the container with `privileged: true` and maps camera device nodes. Review those permissions for your host and keep the service on a trusted network. Enabling `MIO_ENABLE_PPROF=true` starts an unauthenticated profiling listener on container loopback port 6060.
+The supplied Raspberry Pi `docker-compose.yml` runs the container with `privileged: true`, which grants broad access to host devices. Review that permission for your host and keep the service on a trusted network. Published ports bind to all host interfaces by default; set `GOGOMIO_BIND_ADDRESS=127.0.0.1` in `.env` to make the service local-only. Enabling `MIO_ENABLE_PPROF=true` starts an unauthenticated profiling listener on container loopback port 6060.
 
 ### Recommended Deployment Patterns
 

@@ -9,7 +9,7 @@ Use the checked-in configuration, Dockerfile, and deployment guides as the sourc
 
 ## Current configuration
 
-These settings are loaded by [`internal/config/config.go`](../../../internal/config/config.go) and documented in [`.env.example`](../../../.env.example):
+These settings are loaded by [`internal/config/config.go`](../../../internal/config/config.go) and documented in the [README Configuration section](../../../README.md#configuration). The [`.env.example`](../../../.env.example) file contains optional deployment overrides:
 
 | Setting | Current behavior |
 | --- | --- |
@@ -23,7 +23,7 @@ These settings are loaded by [`internal/config/config.go`](../../../internal/con
 | `MOCK_CAMERA` | Set to `true` or `1` to use generated frames instead of hardware. |
 | `MIO_TRUSTED_PROXY_CIDRS` | Optional comma-separated trusted proxy ranges. |
 
-`MIO_ENABLE_PPROF=true` starts an unauthenticated pprof server bound to `127.0.0.1:6060`; the bind address and port are not configurable. It is reachable only through container loopback unless the deployment changes network boundaries. Leave it disabled unless needed for diagnosis. See [`cmd/gogomio/main.go`](../../../cmd/gogomio/main.go) and [`.env.example`](../../../.env.example).
+`MIO_ENABLE_PPROF=true` starts an unauthenticated pprof server bound to `127.0.0.1:6060`; the bind address and port are not configurable. It is reachable only through container loopback unless the deployment changes network boundaries. Leave it disabled unless needed for diagnosis. See [`cmd/gogomio/main.go`](../../../cmd/gogomio/main.go) and [README Configuration](../../../README.md#configuration).
 
 ## Resource behavior
 

@@ -63,7 +63,7 @@ Final Score = Base Score (0–100) + Modifiers (±10 max) – Penalties (0–20 
 | Signal | Status | Evidence | Notes |
 | -------- | -------- | ---------- | ------- |
 | Setup instructions present | ✅ Met | [README.md](../../README.md#getting-started) + [CLAUDE.md](../../CLAUDE.md) | Clear "Getting Started" section; Development section with commands |
-| Config template exists | ✅ Met | [.env.example](../../.env.example) | Complete environment variable documentation (15+ variables) |
+| Config template exists | ✅ Met | [.env.example](../../.env.example) | Optional deployment overrides; app settings are documented in the README Configuration section |
 | Dependency install documented | ✅ Met | [CLAUDE.md](../../CLAUDE.md): "go build -o gogomio ./cmd/gogomio" | Explicit Go module commands documented |
 | Run/start command documented | ✅ Met | [README.md](../../README.md) + [docker-compose.yml](../../docker-compose.yml) | Multiple start options: `go run`, `docker-compose up` |
 | One-command bootstrap exists | ✅ Met | [docker-compose.yml](../../docker-compose.yml) + [docker-compose.mock.yml](../../docker-compose.mock.yml) | Both production and development compose files enable one-command startup |
@@ -149,7 +149,7 @@ Final Score = Base Score (0–100) + Modifiers (±10 max) – Penalties (0–20 
 | Signal | Status | Evidence | Notes |
 | -------- | -------- | ---------- | ------- |
 | Usage examples present | ✅ Met | [README.md](../../README.md#getting-started), [CLI_GUIDE.md](../../docs/guides/CLI_GUIDE.md) | cURL examples, Docker examples, CLI examples |
-| Config documented | ✅ Met | [.env.example](../../.env.example) with descriptions | All 15+ environment variables documented with ranges |
+| Config documented | ✅ Met | [README Configuration](../../README.md#configuration) and [.env.example](../../.env.example) | App settings and ranges are documented in README; the template lists optional deployment overrides |
 | Architecture documented | ✅ Met | [CLAUDE.md](../../CLAUDE.md), [docs/architecture/](../../docs/architecture/) | Execution flow diagram, package descriptions, concurrency model |
 | Troubleshooting guide present | ✅ Met | [README.md](../../README.md#troubleshooting) | Common issues and solutions documented |
 | Development/deployment guide | ✅ Met | [DEPLOYMENT_GUIDE.md](../../docs/guides/DEPLOYMENT_GUIDE.md), [RASPBERRY_PI_BUILD.md](../../docs/guides/RASPBERRY_PI_BUILD.md) | Comprehensive guides for dev and production |
