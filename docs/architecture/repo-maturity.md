@@ -327,7 +327,7 @@ __✅ Setup instructions present__
 [README.md](../../README.md) includes "Getting Started" section with mock camera (no hardware) and Raspberry Pi (real camera) setup paths. Docker Compose command provided.
 
 __✅ Config template exists__  
-[.env.example](../../.env.example) present with 25+ documented environment variables (`MIO_RESOLUTION`, `MIO_FPS`, `MIO_MOCK`, etc.).
+[.env.example](../../.env.example) provides optional Compose overrides; the README Configuration section documents application settings and their defaults.
 
 __✅ Dependency install documented__  
 Explicit commands: `go build ./cmd/gogomio`, `docker-compose up`, `docker pull`.
@@ -446,7 +446,7 @@ __✅ Usage examples present__
 * cURL examples: `curl http://localhost:8000/snapshot.jpg`, `curl http://localhost:8000/api/config | jq`
 
 __✅ Config documented__  
-[.env.example](../../.env.example) documents all 25+ variables with descriptions. CLI `config` command lists live configuration.
+[README Configuration](../../README.md#configuration) documents application variables and defaults. [.env.example](../../.env.example) lists optional Compose overrides. CLI `config` reports the active startup configuration.
 
 __✅ Architecture documented__  
 [docs/architecture/](../../docs/architecture/) folder contains deep-dive analyses:

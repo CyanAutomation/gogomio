@@ -10,75 +10,56 @@
 # - Diagnostics: docker-compose exec gogomio gogomio diagnostics
 # - Snapshot: docker-compose exec gogomio gogomio snapshot save /tmp/frame.jpg
 #
-# Environment Variables:
-# Copy .env example and configure:
-# - GOGOMIO_PORT: HTTP server port (default: 8000)
-# - MOCK_CAMERA: Use mock camera (true/false)
-# - MIO_FPS: Frames per second (default: 24)
-# - MIO_RESOLUTION: Video resolution (default: 640x480)
-# - MIO_JPEG_QUALITY: JPEG compression (default: 90)
+# Startup configuration:
+# App defaults are declared in the environment block below. Edit those values
+# for camera/server settings. .env is reserved for optional deployment overrides.
 
 services:
   gogomio:
     image: docker.io/cyanautomation/gogomio:${GOGOMIO_IMAGE_TAG:-latest}
     container_name: gogomio
     restart: unless-stopped
-    env_file: ./.env
 
+    # Kept as a placeholder for a future non-privileged setup; it does not
+    # narrow the broad device and capability access granted by privileged mode.
     security_opt:
       - no-new-privileges:true
 
     platform: linux/arm64
 
-    # Enable privileged mode for full device access (required for CSI camera on Raspberry Pi)
-    # This grants access to camera ISP, hardware memory, and media controllers
+    # CSI camera support currently requires broad device access on Raspberry Pi.
+    # Privileged mode exposes host devices, so fixed per-node mappings are redundant
+    # and can fail when a node name differs across Pi models or kernels.
     privileged: true
 
     environment:
-      TZ: ${TZ}
-      MIO_RESOLUTION: ${MIO_RESOLUTION}
-      MIO_FPS: ${MIO_FPS}
-      MIO_TARGET_FPS: ${MIO_TARGET_FPS}
-      MIO_JPEG_QUALITY: ${MIO_JPEG_QUALITY}
-      MIO_MAX_STREAM_CONNECTIONS: ${MIO_MAX_STREAM_CONNECTIONS}
-      MIO_PORT: ${GOGOMIO_PORT}
-      MIO_BIND_HOST: ${MIO_BIND_HOST}
+      TZ: ${TZ:-UTC}
+      # Camera/server startup settings are fixed here; the app reads them at startup.
+      MIO_RESOLUTION: "640x480"
+      MIO_FPS: "24"
+      MIO_CAMERA_STARTUP_TIMEOUT_SECONDS: "10"
+      # The app defaults MIO_TARGET_FPS to MIO_FPS unless a separate value is needed.
+      MIO_JPEG_QUALITY: "90"
+      MIO_MAX_STREAM_CONNECTIONS: "2"
+      MIO_PORT: ${GOGOMIO_PORT:-8000}
+      MIO_BIND_HOST: "0.0.0.0"
+      MIO_SENSOR_MODE: ${MIO_SENSOR_MODE:-}
+      MIO_MOCK_FRAME_DIR: ${MIO_MOCK_FRAME_DIR:-}
       MIO_TRUSTED_PROXY_CIDRS: ${MIO_TRUSTED_PROXY_CIDRS:-}
       MIO_CORS_ALLOWED_ORIGINS: ${MIO_CORS_ALLOWED_ORIGINS:-}
-      MOCK_CAMERA: ${MOCK_CAMERA}
+      MIO_ENABLE_PPROF: ${MIO_ENABLE_PPROF:-false}
+      MOCK_CAMERA: "false"
 
     ports:
-      - "${GOGOMIO_PORT}:${GOGOMIO_PORT}"
+      - "${GOGOMIO_BIND_ADDRESS:-0.0.0.0}:${GOGOMIO_PORT:-8000}:${GOGOMIO_PORT:-8000}"
 
     volumes:
       - /etc/localtime:/etc/localtime:ro
       # Provide udev information for device discovery and permission management
       - /run/udev:/run/udev:ro
 
-    devices:
-      # Camera ISP control - Required for camera initialization on Raspberry Pi
-      - /dev/vchiq:/dev/vchiq
-      # Memory devices - Required for libcamera memory management on modern Pi OS
-      - /dev/mem:/dev/mem
-      - /dev/dma_heap:/dev/dma_heap
-      # Media controller device - Required for libcamera camera enumeration
-      - /dev/media0:/dev/media0
-      - /dev/media1:/dev/media1
-      # V4L2 sub-device - Used for camera sensor control on unicam driver
-      - /dev/v4l-subdev0:/dev/v4l-subdev0
-      # Video device nodes - Pi 4/5 typically use video0, plus numbered nodes for ISP (10-23)
-      - /dev/video0:/dev/video0
-      - /dev/video10:/dev/video10
-      - /dev/video11:/dev/video11
-      - /dev/video12:/dev/video12
-      - /dev/video13:/dev/video13
-      - /dev/video14:/dev/video14
-      - /dev/video15:/dev/video15
-      - /dev/video16:/dev/video16
-      - /dev/video18:/dev/video18
-
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${GOGOMIO_PORT}/ready >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${GOGOMIO_PORT:-8000}/ready >/dev/null || exit 1"]
       interval: 2m
       timeout: 5s
       retries: 3
