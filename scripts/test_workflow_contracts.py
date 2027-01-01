@@ -269,6 +269,18 @@ class WorkflowContractTests(unittest.TestCase):
             "build-args: RUN_DOCKER_GO_TESTS=${{ matrix.architecture == 'arm64' }}",
             container,
         )
+        aggregate = workflow_job(text, "container-check")
+        self.assertIn("name: Container build and smoke test", aggregate)
+        self.assertIn("needs: container", aggregate)
+        self.assertIn(
+            "if: always() && github.event_name == 'pull_request'",
+            aggregate,
+        )
+        self.assertIn(
+            "CONTAINER_BUILD_RESULT: ${{ needs.container.result }}",
+            aggregate,
+        )
+        self.assertIn('test "$CONTAINER_BUILD_RESULT" = "success"', aggregate)
         self.assertIn(
             "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
             text,

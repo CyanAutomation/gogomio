@@ -210,3 +210,17 @@ jobs:
 
           echo "::error::Container did not become ready within 60 seconds."
           exit 1
+
+  container-check:
+    name: Container build and smoke test
+    if: always() && github.event_name == 'pull_request'
+    needs: container
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Confirm all architecture builds passed
+        env:
+          CONTAINER_BUILD_RESULT: ${{ needs.container.result }}
+        run: test "$CONTAINER_BUILD_RESULT" = "success"
