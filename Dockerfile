@@ -6,6 +6,7 @@
 ARG VERSION=0.1.0-dev
 ARG PORT=8000
 ARG INSTALL_FFMPEG=false
+ARG RUN_DOCKER_GO_TESTS=true
 # Stage 1: Build
 FROM golang:1.27.5-alpine3.24 AS builder
 
@@ -13,6 +14,7 @@ FROM golang:1.27.5-alpine3.24 AS builder
 ARG VERSION
 ARG INSTALL_FFMPEG
 ARG TARGETARCH
+ARG RUN_DOCKER_GO_TESTS
 
 WORKDIR /build
 
@@ -27,10 +29,14 @@ RUN go mod download
 # Copy remaining source code
 COPY . .
 
-# Go's ARM64 race runtime rejects 47-bit VMAs in some emulated build environments.
-# Run regular ARM64 tests here; the amd64 image path and CI still run with -race.
+# PR CI runs the AMD64 race/coverage suite separately and keeps this test for
+# native ARM64 builds. Other builds keep the architecture-specific image tests.
 RUN --mount=type=cache,target=/root/.cache/go-build,sharing=locked \
-    TARGETARCH="$TARGETARCH" sh scripts/run-docker-go-tests.sh
+    if [ "$RUN_DOCKER_GO_TESTS" = "true" ]; then \
+      TARGETARCH="$TARGETARCH" sh scripts/run-docker-go-tests.sh; \
+    else \
+      echo "Skipping duplicate AMD64 image-stage tests; CI runs them separately."; \
+    fi
 
 # Build the binary with version information
 # Use go build with optimization flags

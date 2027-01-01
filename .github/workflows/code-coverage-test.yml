@@ -120,9 +120,17 @@ jobs:
           comment-summary-in-pr: never
 
   container:
-    name: Container build and smoke test
+    name: Container build and smoke test (${{ matrix.architecture }})
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            runner: ubuntu-latest
+          - architecture: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -144,37 +152,30 @@ jobs:
           npm run build:web
           npm run check:web
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-        with:
-          platforms: arm64
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - name: Build production image for both architectures
+      - name: Build and load production image for smoke test
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
-          tags: gogomio:pull-request
-          push: false
-          cache-from: type=gha
-
-      - name: Build amd64 image for smoke test
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          platforms: linux/amd64
-          tags: gogomio:pull-request-smoke
+          platforms: linux/${{ matrix.architecture }}
+          tags: gogomio:pull-request-${{ matrix.architecture }}
           load: true
-          cache-from: type=gha
+          build-args: RUN_DOCKER_GO_TESTS=${{ matrix.architecture == 'arm64' }}
+          cache-from: |
+            type=gha
+            type=gha,scope=gogomio-pr-${{ matrix.architecture }}
+          cache-to: ${{ github.event.pull_request.head.repo.full_name == github.repository && format('type=gha,scope=gogomio-pr-{0},mode=max', matrix.architecture) || '' }}
 
       - name: Start container and check readiness
+        env:
+          ARCHITECTURE: ${{ matrix.architecture }}
+          IMAGE_TAG: gogomio:pull-request-${{ matrix.architecture }}
         shell: bash
         run: |
           set -euo pipefail
-          container_name="gogomio-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          container_name="gogomio-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${ARCHITECTURE}"
           # shellcheck disable=SC2329
           cleanup() {
             status=$?
@@ -191,7 +192,7 @@ jobs:
             --env MIO_PORT=8000 \
             --env MIO_BIND_HOST=0.0.0.0 \
             --env MOCK_CAMERA=true \
-            gogomio:pull-request-smoke
+            "$IMAGE_TAG"
 
           deadline=$((SECONDS + 60))
           while (( SECONDS < deadline )); do
@@ -209,3 +210,17 @@ jobs:
 
           echo "::error::Container did not become ready within 60 seconds."
           exit 1
+
+  container-check:
+    name: Container build and smoke test
+    if: always() && github.event_name == 'pull_request'
+    needs: container
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Confirm all architecture builds passed
+        env:
+          CONTAINER_BUILD_RESULT: ${{ needs.container.result }}
+        run: test "$CONTAINER_BUILD_RESULT" = "success"

@@ -235,6 +235,52 @@ class WorkflowContractTests(unittest.TestCase):
             "group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}",
             text,
         )
+
+    def test_pr_container_builds_each_arch_once_on_native_runners_and_caches(self):
+        text = workflow("code-coverage-test.yml")
+        container = workflow_job(text, "container")
+
+        self.assertIn("name: Container build and smoke test (${{ matrix.architecture }})", container)
+        self.assertIn("runs-on: ${{ matrix.runner }}", container)
+        self.assertIn("- architecture: amd64\n            runner: ubuntu-latest", container)
+        self.assertIn("- architecture: arm64\n            runner: ubuntu-24.04-arm", container)
+        self.assertNotIn("Set up QEMU", container)
+        self.assertEqual(container.count("docker/build-push-action@"), 1)
+        self.assertIn("platforms: linux/${{ matrix.architecture }}", container)
+        self.assertIn("load: true", container)
+        self.assertIn("cache-from: |", container)
+        self.assertIn("type=gha,scope=gogomio-pr-${{ matrix.architecture }}", container)
+        self.assertIn("cache-to:", container)
+        self.assertIn("mode=max", container)
+        self.assertIn(
+            "github.event.pull_request.head.repo.full_name == github.repository",
+            container,
+        )
+        self.assertIn(
+            "format('type=gha,scope=gogomio-pr-{0},mode=max', matrix.architecture)",
+            container,
+        )
+        self.assertIn("IMAGE_TAG: gogomio:pull-request-${{ matrix.architecture }}", container)
+        self.assertIn("$IMAGE_TAG", container)
+        dockerfile = (ROOT / "Dockerfile").read_text()
+        self.assertIn("ARG RUN_DOCKER_GO_TESTS=true", dockerfile)
+        self.assertIn('if [ "$RUN_DOCKER_GO_TESTS" = "true" ]', dockerfile)
+        self.assertIn(
+            "build-args: RUN_DOCKER_GO_TESTS=${{ matrix.architecture == 'arm64' }}",
+            container,
+        )
+        aggregate = workflow_job(text, "container-check")
+        self.assertIn("name: Container build and smoke test", aggregate)
+        self.assertIn("needs: container", aggregate)
+        self.assertIn(
+            "if: always() && github.event_name == 'pull_request'",
+            aggregate,
+        )
+        self.assertIn(
+            "CONTAINER_BUILD_RESULT: ${{ needs.container.result }}",
+            aggregate,
+        )
+        self.assertIn('test "$CONTAINER_BUILD_RESULT" = "success"', aggregate)
         self.assertIn(
             "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
             text,
@@ -312,18 +358,16 @@ class WorkflowContractTests(unittest.TestCase):
         )
         self.assertIn("actionlint", lint)
 
-    def test_pull_requests_build_both_docker_platforms_and_smoke_test_amd64(self):
+    def test_pull_requests_build_each_docker_platform_natively_and_smoke_test_it(self):
         text = workflow("code-coverage-test.yml")
         container = workflow_job(text, "container")
 
         self.assertIn("if: github.event_name == 'pull_request'", container)
-        self.assertRegex(container, r"uses: docker/setup-qemu-action@[0-9a-f]{40}")
-        self.assertLess(
-            container.index("docker/setup-qemu-action"),
-            container.index("docker/setup-buildx-action"),
-        )
-        self.assertIn("platforms: linux/amd64,linux/arm64", container)
-        self.assertIn("push: false", container)
+        self.assertIn("runner: ubuntu-latest", container)
+        self.assertIn("runner: ubuntu-24.04-arm", container)
+        self.assertNotIn("docker/setup-qemu-action", container)
+        self.assertIn("platforms: linux/${{ matrix.architecture }}", container)
+        self.assertEqual(container.count("docker/build-push-action@"), 1)
         self.assertIn("load: true", container)
         self.assertIn("docker run", container)
         self.assertIn("/ready", container)
@@ -346,7 +390,7 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("npm run check:web", web_build)
         self.assertLess(
             container.index("Build and verify embedded web UI"),
-            container.index("Build production image for both architectures"),
+            container.index("Build and load production image for smoke test"),
         )
 
     def test_dependency_and_go_vulnerability_checks_run_in_pull_request_ci(self):
