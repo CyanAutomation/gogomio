@@ -20,7 +20,7 @@
 #   _IMAGE_TAG       : Primary image tag              (default: latest)
 #   _CLOUD_RUN_REGION: Cloud Run deployment region    (e.g. us-central1, europe-west1)
 #   _SERVICE_NAME    : Cloud Run service name         (default: gogomio-demo)
-#   _SERVICE_PORT    : Cloud Run container port        (default: 8000)
+#   _SERVICE_PORT    : Cloud Run and app listener port (default: 8000)
 #
 # Usage (manual via gcloud):
 #   gcloud builds submit \
@@ -66,11 +66,11 @@ steps:
           --tag ${_GAR_REGION}-docker.pkg.dev/$PROJECT_ID/${_GAR_REPO}/${_IMAGE_NAME}:${_IMAGE_TAG} \
           --tag ${_GAR_REGION}-docker.pkg.dev/$PROJECT_ID/${_GAR_REPO}/${_IMAGE_NAME}:$SHORT_SHA \
           --build-arg VERSION=${_IMAGE_TAG} \
-          --build-arg PORT=${_SERVICE_PORT} \
           --push .
 
   # ---- Step 2: Deploy to Cloud Run (demo) ----
-  # Uses MOCK_CAMERA=true since Cloud Run has no CSI camera hardware.
+  # Uses mock mode since Cloud Run has no CSI camera hardware. Set MIO_PORT
+  # to the same value as --port because GoGoMio reads MIO_PORT at startup.
   # For production Pi deployments, pull from docker.io and run locally.
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     id: deploy-cloud-run
@@ -89,7 +89,7 @@ steps:
       - ${_SERVICE_PORT}
       - --allow-unauthenticated
       - --set-env-vars
-      - MOCK_CAMERA=true
+      - MOCK_CAMERA=true,MIO_PORT=${_SERVICE_PORT}
     waitFor:
       - build-and-push
 
