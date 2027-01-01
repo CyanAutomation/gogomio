@@ -20,6 +20,8 @@ services:
     container_name: gogomio
     restart: unless-stopped
 
+    # Kept as a placeholder for a future non-privileged setup; it does not
+    # narrow the broad device and capability access granted by privileged mode.
     security_opt:
       - no-new-privileges:true
 
